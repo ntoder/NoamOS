@@ -2,6 +2,7 @@ package com.noamos.launcher;
 
 import android.app.Activity;
 import android.content.Intent;
+import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
 import android.graphics.drawable.Drawable;
@@ -16,13 +17,26 @@ import android.widget.ImageView;
 import android.widget.TextView;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 public class MainActivity extends Activity {
 
     static class App { String label; String pkg; Drawable icon; }
+
+    private static final Set<String> ALLOW_SYSTEM = new HashSet<>(Arrays.asList(
+            "com.android.settings"
+    ));
+
+    private static final Set<String> HIDE = new HashSet<>(Arrays.asList(
+            "com.noamos.launcher",
+            "com.teslacoilsw.launcher",
+            "fr.neamar.kiss"
+    ));
 
     private final List<App> apps = new ArrayList<>();
     private AppAdapter adapter;
@@ -31,7 +45,6 @@ public class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle b) {
         super.onCreate(b);
-        // Draw the window immediately — no heavy work on the main thread here.
         setContentView(R.layout.activity_main);
         GridView grid = findViewById(R.id.grid);
         adapter = new AppAdapter();
@@ -42,12 +55,15 @@ public class MainActivity extends Activity {
         loadAppsAsync();
     }
 
-    // Repeated HOME intents (the system re-pinning home) land here. Do nothing —
-    // we keep the one instance alive instead of recreating, so it never flickers.
     @Override protected void onNewIntent(Intent intent) { super.onNewIntent(intent); }
 
+    @Override protected void onResume() {
+        super.onResume();
+        if (loadedOnce) { loadedOnce = false; loadAppsAsync(); }
+    }
+
     private void loadAppsAsync() {
-        if (loadedOnce) return;      // load only once; avoids churn under HOME re-pin
+        if (loadedOnce) return;
         loadedOnce = true;
         new Thread(() -> {
             final List<App> result = new ArrayList<>();
@@ -58,6 +74,10 @@ public class MainActivity extends Activity {
                 for (ResolveInfo ri : pm.queryIntentActivities(main, 0)) {
                     String p = ri.activityInfo.packageName;
                     if (getPackageName().equals(p)) continue;
+                    if (HIDE.contains(p)) continue;
+                    boolean isSystem = (ri.activityInfo.applicationInfo.flags
+                            & (ApplicationInfo.FLAG_SYSTEM | ApplicationInfo.FLAG_UPDATED_SYSTEM_APP)) != 0;
+                    if (isSystem && !ALLOW_SYSTEM.contains(p)) continue;
                     App a = new App();
                     a.pkg = p;
                     try { a.label = ri.loadLabel(pm).toString(); } catch (Exception e) { a.label = p; }
