@@ -57,6 +57,9 @@ public class MainActivity extends Activity {
 
     @Override protected void onNewIntent(Intent intent) { super.onNewIntent(intent); }
 
+    // Home screen: ignore Back entirely so it never tries to exit/freeze.
+    @Override public void onBackPressed() { /* no-op */ }
+
     @Override protected void onResume() {
         super.onResume();
         if (loadedOnce) { loadedOnce = false; loadAppsAsync(); }
