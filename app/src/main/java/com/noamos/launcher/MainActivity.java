@@ -35,7 +35,9 @@ public class MainActivity extends Activity {
     private static final Set<String> HIDE = new HashSet<>(Arrays.asList(
             "com.noamos.launcher",
             "com.teslacoilsw.launcher",
-            "fr.neamar.kiss"
+            "fr.neamar.kiss",
+            "com.android.quicksearchbox",
+            "com.android.email"
     ));
 
     private final List<App> apps = new ArrayList<>();
@@ -57,7 +59,6 @@ public class MainActivity extends Activity {
 
     @Override protected void onNewIntent(Intent intent) { super.onNewIntent(intent); }
 
-    // Home screen: ignore Back entirely so it never tries to exit/freeze.
     @Override public void onBackPressed() { /* no-op */ }
 
     @Override protected void onResume() {
@@ -78,9 +79,15 @@ public class MainActivity extends Activity {
                     String p = ri.activityInfo.packageName;
                     if (getPackageName().equals(p)) continue;
                     if (HIDE.contains(p)) continue;
-                    boolean isSystem = (ri.activityInfo.applicationInfo.flags
-                            & (ApplicationInfo.FLAG_SYSTEM | ApplicationInfo.FLAG_UPDATED_SYSTEM_APP)) != 0;
-                    if (isSystem && !ALLOW_SYSTEM.contains(p)) continue;
+                    if (!ALLOW_SYSTEM.contains(p)) {
+                        boolean isSystem = true;
+                        try {
+                            ApplicationInfo ai = pm.getApplicationInfo(p, 0);
+                            isSystem = (ai.flags & (ApplicationInfo.FLAG_SYSTEM
+                                    | ApplicationInfo.FLAG_UPDATED_SYSTEM_APP)) != 0;
+                        } catch (Exception e) { isSystem = true; }
+                        if (isSystem) continue;
+                    }
                     App a = new App();
                     a.pkg = p;
                     try { a.label = ri.loadLabel(pm).toString(); } catch (Exception e) { a.label = p; }
