@@ -29,7 +29,8 @@ public class MainActivity extends Activity {
     static class App { String label; String pkg; Drawable icon; }
 
     private static final Set<String> ALLOW_SYSTEM = new HashSet<>(Arrays.asList(
-            "com.android.settings"
+            "com.android.settings",
+            "com.android.cts.a24six"
     ));
 
     private static final Set<String> HIDE = new HashSet<>(Arrays.asList(
@@ -61,10 +62,7 @@ public class MainActivity extends Activity {
 
     @Override public void onBackPressed() { /* no-op */ }
 
-    @Override protected void onResume() {
-        super.onResume();
-        if (loadedOnce) { loadedOnce = false; loadAppsAsync(); }
-    }
+    // No reload on resume — avoids a scan storm when the system re-pins home fast.
 
     private void loadAppsAsync() {
         if (loadedOnce) return;
@@ -100,11 +98,6 @@ public class MainActivity extends Activity {
             });
             new Handler(Looper.getMainLooper()).post(() -> {
                 apps.clear();
-                App browser = new App();
-                browser.label = "Browser";
-                browser.pkg = "__browser__";
-                try { browser.icon = getPackageManager().getApplicationIcon(getPackageName()); } catch (Exception e) { }
-                apps.add(browser);
                 apps.addAll(result);
                 if (adapter != null) adapter.notifyDataSetChanged();
             });
@@ -112,10 +105,6 @@ public class MainActivity extends Activity {
     }
 
     private void launch(String pkg) {
-        if ("__browser__".equals(pkg)) {
-            startActivity(new Intent(this, BrowserActivity.class));
-            return;
-        }
         try {
             Intent i = getPackageManager().getLaunchIntentForPackage(pkg);
             if (i != null) { i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK); startActivity(i); }
