@@ -5,7 +5,7 @@ android {
     compileSdk 34
 
     defaultConfig {
-        applicationId "com.android.cts.a24six"   
+        applicationId "com.noamos.launcher"
         minSdk 21
         targetSdk 28
         versionCode 1
