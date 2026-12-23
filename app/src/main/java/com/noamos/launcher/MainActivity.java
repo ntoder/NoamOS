@@ -99,13 +99,23 @@ public class MainActivity extends Activity {
                 public int compare(App x, App y) { return x.label.compareToIgnoreCase(y.label); }
             });
             new Handler(Looper.getMainLooper()).post(() -> {
-                apps.clear(); apps.addAll(result);
+                apps.clear();
+                App browser = new App();
+                browser.label = "Browser";
+                browser.pkg = "__browser__";
+                try { browser.icon = getPackageManager().getApplicationIcon(getPackageName()); } catch (Exception e) { }
+                apps.add(browser);
+                apps.addAll(result);
                 if (adapter != null) adapter.notifyDataSetChanged();
             });
         }).start();
     }
 
     private void launch(String pkg) {
+        if ("__browser__".equals(pkg)) {
+            startActivity(new Intent(this, BrowserActivity.class));
+            return;
+        }
         try {
             Intent i = getPackageManager().getLaunchIntentForPackage(pkg);
             if (i != null) { i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK); startActivity(i); }
