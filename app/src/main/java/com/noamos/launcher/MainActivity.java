@@ -5,125 +5,146 @@ import android.content.Intent;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
+import android.graphics.Color;
 import android.graphics.drawable.Drawable;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.BaseAdapter;
 import android.widget.GridView;
 import android.widget.ImageView;
+import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.Collections;
-import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
 public class MainActivity extends Activity {
 
-    static class App { String label; String pkg; Drawable icon; }
+    static class Tile { String label; String pkg; String builtin; String url; Drawable icon; }
 
     private static final Set<String> ALLOW_SYSTEM = new HashSet<>(Arrays.asList(
-            "com.android.settings",
-            "com.android.cts.a24six"
-    ));
+            "com.android.settings", "com.android.cts.a24six"));
+    private static final Set<String> HIDE = new HashSet<>(Arrays.asList("com.noamos.launcher"));
 
-    private static final Set<String> HIDE = new HashSet<>(Arrays.asList(
-            "com.noamos.launcher",
-            "com.teslacoilsw.launcher",
-            "fr.neamar.kiss",
-            "com.android.quicksearchbox",
-            "com.android.email"
-    ));
+    private final List<Tile> tiles = new ArrayList<>();
+    private TileAdapter adapter;
 
-    private final List<App> apps = new ArrayList<>();
-    private AppAdapter adapter;
-    private boolean loadedOnce = false;
-
-    @Override
-    protected void onCreate(Bundle b) {
+    @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
-        setContentView(R.layout.activity_main);
-        GridView grid = findViewById(R.id.grid);
-        adapter = new AppAdapter();
+        LinearLayout root = new LinearLayout(this);
+        root.setOrientation(LinearLayout.VERTICAL);
+        root.setBackgroundColor(Color.parseColor("#0E1116"));
+
+        TextView header = new TextView(this);
+        header.setText("NoamOS");
+        header.setTextColor(Color.WHITE);
+        header.setTextSize(28);
+        header.setPadding(40, 40, 40, 20);
+        root.addView(header);
+
+        GridView grid = new GridView(this);
+        grid.setNumColumns(3);
+        grid.setPadding(24, 8, 24, 24);
+        grid.setLayoutParams(new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        adapter = new TileAdapter();
         grid.setAdapter(adapter);
-        grid.setOnItemClickListener((parent, view, pos, id) -> {
-            if (pos >= 0 && pos < apps.size()) launch(apps.get(pos).pkg);
-        });
+        grid.setOnItemClickListener((p, v, pos, id) -> open(tiles.get(pos)));
+        root.addView(grid);
+
+        setContentView(root);
+
+        // Built-in tiles appear instantly (no waiting on the package scan)
+        Tile music = new Tile(); music.label = "Music";    music.builtin = "MUSIC";                  tiles.add(music);
+        Tile games = new Tile(); games.label = "Game Hub"; games.url = "https://noamtoder.com";      tiles.add(games);
+        Tile aud   = new Tile(); aud.label   = "Audible";  aud.url   = "https://www.audible.com";     tiles.add(aud);
+        adapter.notifyDataSetChanged();
+
         loadAppsAsync();
     }
 
-    @Override protected void onNewIntent(Intent intent) { super.onNewIntent(intent); }
+    @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); }
 
-    @Override public void onBackPressed() { /* no-op */ }
+    @Override public void onBackPressed() { /* stay on the home screen */ }
 
-    // No reload on resume — avoids a scan storm when the system re-pins home fast.
+    private void open(Tile t) {
+        try {
+            if ("MUSIC".equals(t.builtin)) { startActivity(new Intent(this, MusicActivity.class)); return; }
+            if (t.url != null) {
+                Intent i = new Intent(this, WebActivity.class);
+                i.putExtra("url", t.url);
+                startActivity(i);
+                return;
+            }
+            Intent i = getPackageManager().getLaunchIntentForPackage(t.pkg);
+            if (i != null) { i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK); startActivity(i); }
+        } catch (Exception e) { }
+    }
 
+    private boolean loaded = false;
     private void loadAppsAsync() {
-        if (loadedOnce) return;
-        loadedOnce = true;
+        if (loaded) return;
+        loaded = true;
         new Thread(() -> {
-            final List<App> result = new ArrayList<>();
+            final List<Tile> appTiles = new ArrayList<>();
             PackageManager pm = getPackageManager();
             Intent main = new Intent(Intent.ACTION_MAIN, null);
             main.addCategory(Intent.CATEGORY_LAUNCHER);
             try {
                 for (ResolveInfo ri : pm.queryIntentActivities(main, 0)) {
                     String p = ri.activityInfo.packageName;
-                    if (getPackageName().equals(p)) continue;
-                    if (HIDE.contains(p)) continue;
+                    if (getPackageName().equals(p) || HIDE.contains(p)) continue;
                     if (!ALLOW_SYSTEM.contains(p)) {
-                        boolean isSystem = true;
+                        boolean sys = true;
                         try {
                             ApplicationInfo ai = pm.getApplicationInfo(p, 0);
-                            isSystem = (ai.flags & (ApplicationInfo.FLAG_SYSTEM
-                                    | ApplicationInfo.FLAG_UPDATED_SYSTEM_APP)) != 0;
-                        } catch (Exception e) { isSystem = true; }
-                        if (isSystem) continue;
+                            sys = (ai.flags & (ApplicationInfo.FLAG_SYSTEM | ApplicationInfo.FLAG_UPDATED_SYSTEM_APP)) != 0;
+                        } catch (Exception e) { }
+                        if (sys) continue;
                     }
-                    App a = new App();
-                    a.pkg = p;
-                    try { a.label = ri.loadLabel(pm).toString(); } catch (Exception e) { a.label = p; }
-                    try { a.icon = ri.loadIcon(pm); } catch (Exception e) { }
-                    result.add(a);
+                    Tile t = new Tile(); t.pkg = p;
+                    try { t.label = ri.loadLabel(pm).toString(); } catch (Exception e) { t.label = p; }
+                    try { t.icon = ri.loadIcon(pm); } catch (Exception e) { }
+                    appTiles.add(t);
                 }
             } catch (Exception e) { }
-            Collections.sort(result, new Comparator<App>() {
-                public int compare(App x, App y) { return x.label.compareToIgnoreCase(y.label); }
-            });
             new Handler(Looper.getMainLooper()).post(() -> {
-                apps.clear();
-                apps.addAll(result);
-                if (adapter != null) adapter.notifyDataSetChanged();
+                tiles.addAll(appTiles);
+                adapter.notifyDataSetChanged();
             });
         }).start();
     }
 
-    private void launch(String pkg) {
-        try {
-            Intent i = getPackageManager().getLaunchIntentForPackage(pkg);
-            if (i != null) { i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK); startActivity(i); }
-        } catch (Exception e) { }
-    }
-
-    class AppAdapter extends BaseAdapter {
-        public int getCount() { return apps.size(); }
-        public Object getItem(int p) { return apps.get(p); }
+    class TileAdapter extends BaseAdapter {
+        public int getCount() { return tiles.size(); }
+        public Object getItem(int p) { return tiles.get(p); }
         public long getItemId(int p) { return p; }
-        public View getView(int pos, View convertView, ViewGroup parent) {
-            View v = convertView;
-            if (v == null) v = getLayoutInflater().inflate(R.layout.item_app, parent, false);
-            App a = apps.get(pos);
-            ImageView icon = v.findViewById(R.id.icon);
-            TextView label = v.findViewById(R.id.label);
-            icon.setImageDrawable(a.icon);
-            label.setText(a.label);
-            return v;
+        public View getView(int pos, View cv, ViewGroup parent) {
+            LinearLayout cell = new LinearLayout(MainActivity.this);
+            cell.setOrientation(LinearLayout.VERTICAL);
+            cell.setGravity(Gravity.CENTER);
+            cell.setPadding(16, 32, 16, 32);
+            Tile t = tiles.get(pos);
+            ImageView iv = new ImageView(MainActivity.this);
+            iv.setLayoutParams(new LinearLayout.LayoutParams(140, 140));
+            if (t.icon != null) iv.setImageDrawable(t.icon);
+            else iv.setBackgroundColor(Color.parseColor("#2A3340"));
+            TextView tv = new TextView(MainActivity.this);
+            tv.setText(t.label);
+            tv.setTextColor(Color.WHITE);
+            tv.setTextSize(16);
+            tv.setGravity(Gravity.CENTER);
+            tv.setPadding(0, 12, 0, 0);
+            cell.addView(iv);
+            cell.addView(tv);
+            return cell;
         }
     }
 }
