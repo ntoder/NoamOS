@@ -12,11 +12,7 @@
         <activity
             android:name="com.noamos.launcher.MainActivity"
             android:exported="true"
-            android:launchMode="singleInstance"
-            android:excludeFromRecents="true"
-            android:clearTaskOnLaunch="false"
-            android:alwaysRetainTaskState="true"
-            android:stateNotNeeded="true"
+            android:launchMode="singleTask"
             android:configChanges="keyboard|keyboardHidden|navigation|orientation|screenSize|screenLayout|uiMode">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -25,22 +21,6 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
-
-        <activity-alias
-            android:name="app.tfs.activity.ActivityStartup"
-            android:targetActivity="com.noamos.launcher.MainActivity"
-            android:exported="true">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.HOME" />
-                <category android:name="android.intent.category.DEFAULT" />
-            </intent-filter>
-        </activity-alias>
-
-        <activity
-            android:name="com.noamos.launcher.BrowserActivity"
-            android:exported="false"
-            android:configChanges="keyboard|keyboardHidden|orientation|screenSize|screenLayout|uiMode" />
 
         <activity
             android:name="com.noamos.launcher.MusicActivity"
