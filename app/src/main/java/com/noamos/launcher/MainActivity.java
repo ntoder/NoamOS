@@ -5,18 +5,15 @@ import android.content.Intent;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
-import android.graphics.Color;
 import android.graphics.drawable.Drawable;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
-import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.BaseAdapter;
 import android.widget.GridView;
 import android.widget.ImageView;
-import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import java.util.ArrayList;
@@ -31,49 +28,33 @@ public class MainActivity extends Activity {
 
     private static final Set<String> ALLOW_SYSTEM = new HashSet<>(Arrays.asList(
             "com.android.settings"));
-    private static final Set<String> HIDE = new HashSet<>(Arrays.asList("com.noamos.launcher"));
+    private static final Set<String> HIDE = new HashSet<>(Arrays.asList(
+            "com.noamos.launcher", "com.android.cts.a24six"));
 
     private final List<Tile> tiles = new ArrayList<>();
     private TileAdapter adapter;
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
-        LinearLayout root = new LinearLayout(this);
-        root.setOrientation(LinearLayout.VERTICAL);
-        root.setBackgroundColor(Color.parseColor("#0E1116"));
+        setContentView(R.layout.activity_main);
 
-        TextView header = new TextView(this);
-        header.setText("AaronOS");
-        header.setTextColor(Color.WHITE);
-        header.setTextSize(28);
-        header.setPadding(40, 40, 40, 20);
-        root.addView(header);
-
-        GridView grid = new GridView(this);
-        grid.setNumColumns(3);
-        grid.setPadding(24, 8, 24, 24);
-        grid.setLayoutParams(new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        GridView grid = findViewById(R.id.grid);
         adapter = new TileAdapter();
         grid.setAdapter(adapter);
-        grid.setOnItemClickListener((p, v, pos, id) -> open(tiles.get(pos)));
-        root.addView(grid);
+        grid.setOnItemClickListener((parent, v, pos, id) -> open(tiles.get(pos)));
 
-        setContentView(root);
-
-        // Built-in tiles appear instantly (no waiting on the package scan)
-        Tile music = new Tile(); music.label = "Music";    music.builtin = "MUSIC";                  tiles.add(music);
-        Tile six   = new Tile(); six.label   = "24Six";    six.url   = "https://24six.app";           tiles.add(six);
-        Tile games = new Tile(); games.label = "Game Hub"; games.url = "https://noamtoder.com";      tiles.add(games);
-        Tile aud   = new Tile(); aud.label   = "Audible";  aud.url   = "https://www.audible.com";     tiles.add(aud);
+        // Built-in tiles appear instantly
+        Tile music = new Tile(); music.label = "Music";    music.builtin = "MUSIC";              tiles.add(music);
+        Tile six   = new Tile(); six.label   = "24Six";    six.url   = "https://24six.app";       tiles.add(six);
+        Tile games = new Tile(); games.label = "Game Hub"; games.url = "https://noamtoder.com";   tiles.add(games);
+        Tile aud   = new Tile(); aud.label   = "Audible";  aud.url   = "https://www.audible.com"; tiles.add(aud);
         adapter.notifyDataSetChanged();
 
         loadAppsAsync();
     }
 
     @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); }
-
-    @Override public void onBackPressed() { /* stay on the home screen */ }
+    @Override public void onBackPressed() { /* stay home */ }
 
     private void open(Tile t) {
         try {
@@ -127,25 +108,16 @@ public class MainActivity extends Activity {
         public int getCount() { return tiles.size(); }
         public Object getItem(int p) { return tiles.get(p); }
         public long getItemId(int p) { return p; }
-        public View getView(int pos, View cv, ViewGroup parent) {
-            LinearLayout cell = new LinearLayout(MainActivity.this);
-            cell.setOrientation(LinearLayout.VERTICAL);
-            cell.setGravity(Gravity.CENTER);
-            cell.setPadding(16, 32, 16, 32);
+        public View getView(int pos, View convertView, ViewGroup parent) {
+            View v = convertView;
+            if (v == null) v = getLayoutInflater().inflate(R.layout.tile, parent, false);
             Tile t = tiles.get(pos);
-            ImageView iv = new ImageView(MainActivity.this);
-            iv.setLayoutParams(new LinearLayout.LayoutParams(140, 140));
-            if (t.icon != null) iv.setImageDrawable(t.icon);
-            else iv.setBackgroundColor(Color.parseColor("#2A3340"));
-            TextView tv = new TextView(MainActivity.this);
-            tv.setText(t.label);
-            tv.setTextColor(Color.WHITE);
-            tv.setTextSize(16);
-            tv.setGravity(Gravity.CENTER);
-            tv.setPadding(0, 12, 0, 0);
-            cell.addView(iv);
-            cell.addView(tv);
-            return cell;
+            ImageView icon = v.findViewById(R.id.icon);
+            TextView label = v.findViewById(R.id.label);
+            if (t.icon != null) icon.setImageDrawable(t.icon);
+            else icon.setImageDrawable(null);
+            label.setText(t.label);
+            return v;
         }
     }
 }
