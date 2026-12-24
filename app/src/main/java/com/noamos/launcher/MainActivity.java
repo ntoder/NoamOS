@@ -30,7 +30,7 @@ public class MainActivity extends Activity {
     static class Tile { String label; String pkg; String builtin; String url; Drawable icon; }
 
     private static final Set<String> ALLOW_SYSTEM = new HashSet<>(Arrays.asList(
-            "com.android.settings", "com.android.cts.a24six"));
+            "com.android.settings"));
     private static final Set<String> HIDE = new HashSet<>(Arrays.asList("com.noamos.launcher"));
 
     private final List<Tile> tiles = new ArrayList<>();
@@ -43,7 +43,7 @@ public class MainActivity extends Activity {
         root.setBackgroundColor(Color.parseColor("#0E1116"));
 
         TextView header = new TextView(this);
-        header.setText("NoamOS");
+        header.setText("AaronOS");
         header.setTextColor(Color.WHITE);
         header.setTextSize(28);
         header.setPadding(40, 40, 40, 20);
@@ -63,6 +63,7 @@ public class MainActivity extends Activity {
 
         // Built-in tiles appear instantly (no waiting on the package scan)
         Tile music = new Tile(); music.label = "Music";    music.builtin = "MUSIC";                  tiles.add(music);
+        Tile six   = new Tile(); six.label   = "24Six";    six.url   = "https://24six.app";           tiles.add(six);
         Tile games = new Tile(); games.label = "Game Hub"; games.url = "https://noamtoder.com";      tiles.add(games);
         Tile aud   = new Tile(); aud.label   = "Audible";  aud.url   = "https://www.audible.com";     tiles.add(aud);
         adapter.notifyDataSetChanged();
