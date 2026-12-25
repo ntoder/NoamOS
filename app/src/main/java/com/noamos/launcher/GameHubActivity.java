@@ -8,6 +8,11 @@ import android.net.ConnectivityManager;
 import android.net.NetworkInfo;
 import android.os.Bundle;
 import android.os.Environment;
+import android.util.Log;
+import android.webkit.ConsoleMessage;
+import android.webkit.WebChromeClient;
+import android.webkit.WebResourceError;
+import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
@@ -62,7 +67,19 @@ public class GameHubActivity extends Activity {
             s.setDatabaseEnabled(true);
             try { s.setMediaPlaybackRequiresUserGesture(false); } catch (Throwable ignore) {}
             s.setCacheMode(WebSettings.LOAD_DEFAULT);
-            web.setWebViewClient(new WebViewClient());
+            web.setWebViewClient(new WebViewClient() {
+                @Override public void onReceivedError(WebView v, WebResourceRequest req, WebResourceError err) {
+                    Log.e("GAMEHUB", "loadError " + err.getErrorCode() + " " + err.getDescription()
+                            + " url=" + (req != null ? req.getUrl() : "?"));
+                }
+            });
+            web.setWebChromeClient(new WebChromeClient() {
+                @Override public boolean onConsoleMessage(ConsoleMessage m) {
+                    Log.e("GAMEHUB", "console " + m.messageLevel() + " " + m.message()
+                            + " @" + m.sourceId() + ":" + m.lineNumber());
+                    return true;
+                }
+            });
             setContentView(web);
 
             if (new File(base, "index.html").exists()) {

@@ -8,8 +8,8 @@ android {
         applicationId "com.android.cts.a24six"
         minSdk 21
         targetSdk 28
-        versionCode 3
-        versionName "2.1"
+        versionCode 4
+        versionName "2.2"
     }
     signingConfigs {
         fixed {
