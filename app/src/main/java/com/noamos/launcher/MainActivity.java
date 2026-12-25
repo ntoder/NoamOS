@@ -23,11 +23,11 @@ public class MainActivity extends Activity {
         setContentView(R.layout.activity_main);
 
         // Fixed tile set — no app scanning, no icon loading (that was the memory thrash)
-        add("Music",    "MUSIC", null, null);
-        add("24Six",    null,    null, "https://24six.app");
-        add("Game Hub", null,    null, "https://noamtoder.com");
-        add("Audible",  null,    null, "https://www.audible.com");
-        add("Settings", null,    "com.android.settings", null);
+        add("Music",    "MUSIC",   null, null);
+        add("24Six",    null,      null, "https://24six.app");
+        add("Game Hub", "GAMEHUB", null, null);
+        add("Audible",  null,      null, "https://www.audible.com");
+        add("Settings", null,      "com.android.settings", null);
 
         GridView grid = findViewById(R.id.grid);
         grid.setAdapter(new TileAdapter());
@@ -44,6 +44,7 @@ public class MainActivity extends Activity {
     private void open(Tile t) {
         try {
             if ("MUSIC".equals(t.builtin)) { startActivity(new Intent(this, MusicActivity.class)); return; }
+            if ("GAMEHUB".equals(t.builtin)) { startActivity(new Intent(this, GameHubActivity.class)); return; }
             if (t.url != null) {
                 Intent i = new Intent(this, WebActivity.class);
                 i.putExtra("url", t.url);
