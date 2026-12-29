@@ -6,6 +6,7 @@ import android.content.SharedPreferences;
 import android.graphics.Color;
 import android.net.ConnectivityManager;
 import android.net.NetworkInfo;
+import android.graphics.Bitmap;
 import android.os.Bundle;
 import android.os.Environment;
 import android.util.Log;
@@ -60,6 +61,7 @@ public class GameHubActivity extends Activity {
         base = new File(Environment.getExternalStorageDirectory(), "gamehub");
 
         try {
+            try { WebView.setWebContentsDebuggingEnabled(true); } catch (Throwable ignore) {}
             web = new WebView(this);
             WebSettings s = web.getSettings();
             s.setJavaScriptEnabled(true);
@@ -71,6 +73,21 @@ public class GameHubActivity extends Activity {
                 @Override public void onReceivedError(WebView v, WebResourceRequest req, WebResourceError err) {
                     Log.e("GAMEHUB", "loadError " + err.getErrorCode() + " " + err.getDescription()
                             + " url=" + (req != null ? req.getUrl() : "?"));
+                }
+                @Override public void onPageStarted(WebView v, String url, Bitmap fav) {
+                    v.evaluateJavascript(
+                        "window.addEventListener('error',function(e){console.error('WINERR '+e.message+' @'+e.filename+':'+e.lineno);});"
+                      + "window.addEventListener('unhandledrejection',function(e){console.error('REJ '+((e.reason&&e.reason.message)||e.reason));});", null);
+                }
+                @Override public void onPageFinished(WebView v, String url) {
+                    v.evaluateJavascript(
+                        "(function(){try{var b=document.body;var cs=b?getComputedStyle(b):null;"
+                      + "return JSON.stringify({u:location.href,t:document.title,hasBody:!!b,"
+                      + "cc:b?b.childElementCount:-1,tl:b?b.innerText.length:-1,"
+                      + "vis:cs?cs.visibility:'',op:cs?cs.opacity:'',disp:cs?cs.display:'',"
+                      + "bg:cs?cs.backgroundColor:'',hl:document.documentElement.outerHTML.length});}"
+                      + "catch(e){return 'EVALERR '+e;}})()",
+                        val -> Log.e("GAMEHUB", "DOM " + url + " => " + val));
                 }
             });
             web.setWebChromeClient(new WebChromeClient() {
