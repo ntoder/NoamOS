@@ -10,6 +10,7 @@ import android.graphics.Bitmap;
 import android.os.Bundle;
 import android.os.Environment;
 import android.util.Log;
+import android.view.View;
 import android.webkit.ConsoleMessage;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceError;
@@ -63,6 +64,8 @@ public class GameHubActivity extends Activity {
         try {
             try { WebView.setWebContentsDebuggingEnabled(true); } catch (Throwable ignore) {}
             web = new WebView(this);
+            // Old Mali GPU + Chromium 108 can fail to composite -> blank. Software layer forces a working paint path.
+            try { web.setLayerType(View.LAYER_TYPE_SOFTWARE, null); } catch (Throwable ignore) {}
             WebSettings s = web.getSettings();
             s.setJavaScriptEnabled(true);
             s.setDomStorageEnabled(true);
