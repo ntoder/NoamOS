@@ -5,11 +5,11 @@ android {
     compileSdk 34
 
     defaultConfig {
-        applicationId "com.android.cts.a24six"
+        applicationId "com.noamos.launcher"
         minSdk 21
         targetSdk 28
-        versionCode 6
-        versionName "2.4"
+        versionCode 7
+        versionName "3.0"
     }
     signingConfigs {
         fixed {

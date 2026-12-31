@@ -24,9 +24,8 @@ public class MainActivity extends Activity {
 
         // Fixed tile set — no app scanning, no icon loading (that was the memory thrash)
         add("Music",    "MUSIC",   null, null);
-        add("24Six",    null,      null, "https://24six.app");
+        add("24Six",    null,      "com.android.cts.a24six", null);
         add("Game Hub", "GAMEHUB", null, null);
-        add("Audible",  null,      null, "https://www.audible.com");
         add("Settings", null,      "com.android.settings", null);
 
         GridView grid = findViewById(R.id.grid);
